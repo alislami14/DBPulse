@@ -1,10 +1,20 @@
+import crypto from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
+import { env } from '../config/env.js';
 import { requireAuth, requireNonDemo, requireAuthOrSchedulerSecret } from '../middleware/authMiddleware.js';
 import { validateBody } from '../middleware/validate.js';
 import { getSchedulerOverview, upsertSchedule, runSchedulerTick } from '../services/schedulerService.js';
 
 const router = Router();
+
+function safeEqual(a, b) {
+  if (!a || !b || typeof a !== 'string' || typeof b !== 'string') return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 const scheduleSchema = z.object({
   scope: z.enum(['global', 'group', 'project']),
@@ -37,6 +47,27 @@ router.put(
     }
   }
 );
+
+// Daily Vercel Cron keep-alive endpoint (secured by CRON_SECRET or X-Scheduler-Secret)
+router.get('/cron', async (req, res, next) => {
+  try {
+    const authHeader = String(req.headers.authorization || '').trim();
+    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const schedulerHeader = String(req.headers['x-scheduler-secret'] || '').trim();
+
+    const validCron = Boolean(env.cronSecret && bearerToken && safeEqual(bearerToken, env.cronSecret));
+    const validSched = Boolean(env.schedulerSecret && schedulerHeader && safeEqual(schedulerHeader, env.schedulerSecret));
+
+    if (!validCron && !validSched) {
+      return res.status(401).json({ error: 'Unauthorized cron trigger.' });
+    }
+
+    const summary = await runSchedulerTick({ processNow: true, workerId: 'vercel-cron' });
+    return res.json({ ok: true, ...summary });
+  } catch (err) {
+    return next(err);
+  }
+});
 
 // Callable by logged-in user (scoped to own projects) OR external Cron via X-Scheduler-Secret
 router.post('/run', requireAuthOrSchedulerSecret, async (req, res, next) => {

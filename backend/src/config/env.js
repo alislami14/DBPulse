@@ -25,6 +25,7 @@ export const env = {
   demoPassword: (process.env.DEMO_PASSWORD || 'DBPulseDemo2026!').trim(),
   encryptionKey: (process.env.ENCRYPTION_KEY || '').trim(),
   schedulerSecret: (process.env.SCHEDULER_SECRET || '').trim(),
+  cronSecret: (process.env.CRON_SECRET || '').trim(),
   workerConcurrency: Math.min(10, Math.max(1, Number(process.env.WORKER_CONCURRENCY || 3))),
   defaultTimeoutMs: Math.min(60000, Math.max(3000, Number(process.env.DEFAULT_TIMEOUT_MS || 15000))),
 };

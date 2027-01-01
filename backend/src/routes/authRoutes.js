@@ -238,10 +238,23 @@ router.post('/demo', loginLimiter, async (_req, res, next) => {
     }
 
     const profile = await ensureDemoUserAndSeed();
-    const { data, error } = await supabaseAuth.auth.signInWithPassword({
+    let { data, error } = await supabaseAuth.auth.signInWithPassword({
       email: env.demoEmail,
       password: env.demoPassword,
     });
+
+    if (error || !data?.session) {
+      await supabaseAdmin.auth.admin.updateUserById(profile.id, {
+        password: env.demoPassword,
+        email_confirm: true,
+      });
+      const retry = await supabaseAuth.auth.signInWithPassword({
+        email: env.demoEmail,
+        password: env.demoPassword,
+      });
+      data = retry.data;
+      error = retry.error;
+    }
 
     if (error || !data?.session) {
       return res.status(500).json({ error: 'Gagal membuka sesi akun Demo.' });
