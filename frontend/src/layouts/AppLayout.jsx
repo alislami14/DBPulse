@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { PanelLeftClose, PanelLeftOpen, Menu, X, Bell, Sun, Moon, LogOut, FlaskConical } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Menu, X, Bell, Sun, Moon, LogOut, FlaskConical, LayoutGrid, Globe, Database, Activity } from 'lucide-react';
 import { BrandLogo } from '../components/common/BrandLogo.jsx';
 import { StatusBadge } from '../components/common/StatusBadge.jsx';
 import { NAV_GROUPS, getBreadcrumb } from './navItems.js';
@@ -52,6 +52,13 @@ export function AppLayout() {
 
   const crumbs = getBreadcrumb(location.pathname);
   const outletContext = useMemo(() => ({ refreshHeader }), [refreshHeader]);
+  const displayEmail = user?.email ? user.email.replace(/@users\.dbpulse\.app$/i, '') : '-';
+  const mobileBottomItems = [
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
+    { to: '/apps', label: 'Apps', icon: Globe },
+    { to: '/projects', label: 'Projects', icon: Database },
+    { to: '/monitoring', label: 'Monitor', icon: Activity },
+  ];
 
   const renderLinks = (isMobile = false) =>
     NAV_GROUPS.map((group) => (
@@ -148,21 +155,55 @@ export function AppLayout() {
               </button>
             </div>
             <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5">{renderLinks(true)}</nav>
+            <div className="p-3 border-t border-[var(--border-color)] bg-[var(--bg-subtle)]/50 space-y-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-[var(--text-primary)] truncate">{user?.full_name || 'Pengguna'}</div>
+                  <div className="font-mono-num text-[11px] text-[var(--text-secondary)] truncate">{displayEmail}</div>
+                </div>
+                {user?.is_demo ? (
+                  <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning)]/25">
+                    Demo
+                  </span>
+                ) : user?.role === 'admin' ? (
+                  <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--brand-tint)] text-[var(--brand-text)] border border-[var(--hero-border)]">
+                    Admin
+                  </span>
+                ) : (
+                  <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-color)]">
+                    User
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  setMobileOpen(false);
+                  await signOut();
+                  navigate('/login');
+                }}
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] transition-colors"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                Keluar dari Akun
+              </button>
+            </div>
           </aside>
         </div>
       )}
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 h-14 px-4 lg:px-7 flex items-center justify-between gap-3 border-b border-[var(--border-color)] bg-[var(--bg-sidebar)]/90 backdrop-blur-md">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <header className="sticky top-0 z-30 h-14 px-3.5 sm:px-4 lg:px-7 flex items-center justify-between gap-2.5 sm:gap-3 border-b border-[var(--border-color)] bg-[var(--bg-sidebar)]/92 backdrop-blur-md">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Buka menu navigasi"
-              className="lg:hidden min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-subtle)]"
+              className="lg:hidden min-h-[40px] px-2.5 inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] text-xs font-medium text-[var(--text-primary)] shrink-0"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Menu</span>
             </button>
             <nav className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] truncate" aria-label="Breadcrumb">
               {crumbs.map((c, i) => (
@@ -187,7 +228,7 @@ export function AppLayout() {
               type="button"
               onClick={() => navigate('/notifications')}
               aria-label="Notifikasi"
-              className="relative min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="relative min-h-[40px] min-w-[40px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
               {unreadCount > 0 && (
@@ -200,7 +241,7 @@ export function AppLayout() {
               type="button"
               onClick={toggleTheme}
               aria-label="Ganti tema Light atau Dark"
-              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="min-h-[40px] min-w-[40px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             >
               {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
             </button>
@@ -231,7 +272,7 @@ export function AppLayout() {
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-7 py-6 space-y-5">
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-3.5 sm:px-7 py-4 sm:py-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8 space-y-5">
           {user?.is_demo && (
             <div className="rounded-xl border border-[var(--status-warning)]/30 bg-[var(--status-warning-bg)] px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="flex items-start gap-2.5 min-w-0">
@@ -247,7 +288,7 @@ export function AppLayout() {
                   await signOut();
                   navigate('/login?mode=register');
                 }}
-                className="shrink-0 inline-flex items-center justify-center min-h-[34px] px-3.5 rounded-[9px] bg-[var(--brand-primary)] text-[var(--brand-cta-text)] text-xs font-semibold hover:opacity-90 transition-opacity"
+                className="shrink-0 inline-flex items-center justify-center min-h-[38px] sm:min-h-[34px] px-3.5 rounded-[9px] bg-[var(--brand-primary)] text-[var(--brand-cta-text)] text-xs font-semibold hover:opacity-90 transition-opacity"
               >
                 Daftar Akun Gratis
               </button>
@@ -255,6 +296,53 @@ export function AppLayout() {
           )}
           <Outlet context={outletContext} />
         </main>
+
+        {/* Mobile Bottom Navigation Bar */}
+        <nav
+          aria-label="Navigasi utama mobile"
+          className="fixed bottom-0 inset-x-0 z-30 lg:hidden border-t border-[var(--border-color)] bg-[var(--bg-sidebar)]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="grid grid-cols-5 gap-1 px-1.5 py-1.5">
+            {mobileBottomItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) =>
+                    `relative min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10.5px] transition-colors ${
+                      isActive
+                        ? 'bg-[var(--brand-tint)] text-[var(--brand-text)] font-semibold'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium'
+                    }`
+                  }
+                >
+                  <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                  <span className="truncate max-w-full px-0.5">{item.label}</span>
+                  {item.to === '/apps' && appsCount > 0 && (
+                    <span className="sr-only">({appsCount} aplikasi)</span>
+                  )}
+                </NavLink>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Menu lainnya"
+              className={`relative min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors ${
+                mobileOpen
+                  ? 'bg-[var(--brand-tint)] text-[var(--brand-text)] font-semibold'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Menu className="h-[18px] w-[18px]" aria-hidden="true" />
+              <span>Menu</span>
+              {unreadCount > 0 && (
+                <span className="absolute top-1.5 right-3.5 w-2 h-2 rounded-full bg-[var(--status-danger-solid)]" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </nav>
       </div>
     </div>
   );

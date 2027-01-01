@@ -87,6 +87,15 @@
     background-color: var(--bg-app);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  a,
+  button,
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
   }
 
   body {
@@ -127,6 +136,15 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Subtle emerald ambient wash scoped exclusively to the Dashboard hero banner */

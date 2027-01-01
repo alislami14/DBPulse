@@ -251,28 +251,44 @@ export function SupabaseIntegrationPage() {
         {syncLogs.length === 0 ? (
           <p className="text-xs text-[var(--text-secondary)]">Belum ada riwayat sinkronisasi.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-[var(--border-color)] text-[var(--text-secondary)]">
-                  <th className="py-2 pr-3">Waktu</th>
-                  <th className="py-2 px-3">Source</th>
-                  <th className="py-2 px-3">Remote / Baru / Update</th>
-                  <th className="py-2 pl-3 text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-color)]">
-                {syncLogs.map((l) => (
-                  <tr key={l.id}>
-                    <td className="py-2.5 pr-3 tabular-nums text-[var(--text-secondary)]">{formatJakartaDateTime(l.started_at)}</td>
-                    <td className="py-2.5 px-3 capitalize">{l.trigger_source}</td>
-                    <td className="py-2.5 px-3 tabular-nums">{l.remote_count} / {l.imported_count} / {l.updated_count}</td>
-                    <td className="py-2.5 pl-3 text-right"><StatusBadge status={l.status} /></td>
+          <>
+            <div className="md:hidden divide-y divide-[var(--border-color)]">
+              {syncLogs.map((l) => (
+                <div key={l.id} className="py-3 space-y-1 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold capitalize">{l.trigger_source}</span>
+                    <StatusBadge status={l.status} />
+                  </div>
+                  <div className="font-mono-num text-[11px] text-[var(--text-secondary)]">
+                    Remote {l.remote_count} · Baru {l.imported_count} · Update {l.updated_count}
+                  </div>
+                  <div className="tabular-nums text-[11px] text-[var(--text-secondary)]">{formatJakartaDateTime(l.started_at)}</div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-[var(--border-color)] text-[var(--text-secondary)]">
+                    <th className="py-2 pr-3">Waktu</th>
+                    <th className="py-2 px-3">Source</th>
+                    <th className="py-2 px-3">Remote / Baru / Update</th>
+                    <th className="py-2 pl-3 text-right">Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-color)]">
+                  {syncLogs.map((l) => (
+                    <tr key={l.id}>
+                      <td className="py-2.5 pr-3 tabular-nums text-[var(--text-secondary)]">{formatJakartaDateTime(l.started_at)}</td>
+                      <td className="py-2.5 px-3 capitalize">{l.trigger_source}</td>
+                      <td className="py-2.5 px-3 tabular-nums">{l.remote_count} / {l.imported_count} / {l.updated_count}</td>
+                      <td className="py-2.5 pl-3 text-right"><StatusBadge status={l.status} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 

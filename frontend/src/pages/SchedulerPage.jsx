@@ -155,7 +155,7 @@ export function SchedulerPage() {
       </div>
 
       <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)]">
-        <div className="p-3 border-b border-[var(--border-color)] flex items-center gap-2 overflow-x-auto">
+        <div className="p-3 border-b border-[var(--border-color)] flex items-center gap-2 overflow-x-auto no-scrollbar">
           {[
             { id: 'upcoming', label: `Upcoming (${(data?.upcoming || []).length})` },
             { id: 'pending', label: `Pending (${(data?.pending || []).length})` },
@@ -166,7 +166,7 @@ export function SchedulerPage() {
               key={t.id}
               type="button"
               onClick={() => setJobTab(t.id)}
-              className={`min-h-[36px] px-3.5 rounded-[10px] text-xs whitespace-nowrap transition-colors border ${
+              className={`min-h-[40px] sm:min-h-[36px] px-3.5 rounded-[10px] text-xs whitespace-nowrap transition-colors border ${
                 jobTab === t.id
                   ? 'bg-[var(--brand-tint)] text-[var(--brand-text)] border-[var(--hero-border)] font-semibold'
                   : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] font-medium'
@@ -180,36 +180,59 @@ export function SchedulerPage() {
         {list.length === 0 ? (
           <p className="p-6 text-center text-xs text-[var(--text-secondary)]">Tidak ada item pada kategori {jobTab}.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-[var(--border-color)] text-[var(--text-secondary)]">
-                  <th className="py-2.5 px-4">Proyek</th>
-                  <th className="py-2.5 px-3">Detail</th>
-                  <th className="py-2.5 px-3">Waktu</th>
-                  <th className="py-2.5 px-4 text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-color)]">
-                {list.map((row) => (
-                  <tr key={row.id}>
-                    <td className="py-2.5 px-4 font-semibold">{row.project_name || row.projects?.project_name || '-'}</td>
-                    <td className="py-2.5 px-3 text-[var(--text-secondary)]">
-                      {jobTab === 'upcoming'
-                        ? `Tiap ${formatInterval(row.interval_minutes)}`
-                        : `Attempt ${row.attempts}/${row.max_attempts}${row.error_message ? ` - ${row.error_message}` : ''}`}
-                    </td>
-                    <td className="py-2.5 px-3 tabular-nums text-[var(--text-secondary)]">
-                      {formatJakartaDateTime(jobTab === 'upcoming' ? row.next_check_at : row.scheduled_for || row.finished_at)}
-                    </td>
-                    <td className="py-2.5 px-4 text-right">
-                      <StatusBadge status={jobTab === 'upcoming' ? row.current_health_status : row.status} />
-                    </td>
+          <>
+            {/* Mobile Card List */}
+            <div className="md:hidden divide-y divide-[var(--border-color)]">
+              {list.map((row) => (
+                <div key={row.id} className="p-4 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--text-primary)] truncate">{row.project_name || row.projects?.project_name || '-'}</span>
+                    <StatusBadge status={jobTab === 'upcoming' ? row.current_health_status : row.status} />
+                  </div>
+                  <p className="text-[var(--text-secondary)]">
+                    {jobTab === 'upcoming'
+                      ? `Tiap ${formatInterval(row.interval_minutes)}`
+                      : `Attempt ${row.attempts}/${row.max_attempts}${row.error_message ? ` - ${row.error_message}` : ''}`}
+                  </p>
+                  <div className="font-mono-num text-[11px] text-[var(--text-secondary)]">
+                    {formatJakartaDateTime(jobTab === 'upcoming' ? row.next_check_at : row.scheduled_for || row.finished_at)}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-[var(--border-color)] text-[var(--text-secondary)]">
+                    <th className="py-2.5 px-4">Proyek</th>
+                    <th className="py-2.5 px-3">Detail</th>
+                    <th className="py-2.5 px-3">Waktu</th>
+                    <th className="py-2.5 px-4 text-right">Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-color)]">
+                  {list.map((row) => (
+                    <tr key={row.id}>
+                      <td className="py-2.5 px-4 font-semibold">{row.project_name || row.projects?.project_name || '-'}</td>
+                      <td className="py-2.5 px-3 text-[var(--text-secondary)]">
+                        {jobTab === 'upcoming'
+                          ? `Tiap ${formatInterval(row.interval_minutes)}`
+                          : `Attempt ${row.attempts}/${row.max_attempts}${row.error_message ? ` - ${row.error_message}` : ''}`}
+                      </td>
+                      <td className="py-2.5 px-3 tabular-nums text-[var(--text-secondary)]">
+                        {formatJakartaDateTime(jobTab === 'upcoming' ? row.next_check_at : row.scheduled_for || row.finished_at)}
+                      </td>
+                      <td className="py-2.5 px-4 text-right">
+                        <StatusBadge status={jobTab === 'upcoming' ? row.current_health_status : row.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

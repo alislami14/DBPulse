@@ -74,7 +74,7 @@ export function ActivityLogsPage() {
           </div>
           <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">Seluruh event operasional tersanitasi tanpa menyimpan secret atau kredensial.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 sm:flex gap-2">
           <Button variant="secondary" size="sm" disabled={data.rows.length === 0} onClick={() => exportToExcel({ rows: data.rows, columns: exportCols, sheetName: 'ActivityLogs', fileName: 'dbpulse-activity-logs.xlsx' })}>
             <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
             Excel
@@ -106,7 +106,24 @@ export function ActivityLogsPage() {
           <div className="p-4"><ErrorState message={error} onRetry={load} /></div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            {/* Mobile Card List */}
+            <div className="md:hidden divide-y divide-[var(--border-color)]">
+              {data.rows.length === 0 ? (
+                <p className="p-6 text-center text-xs text-[var(--text-secondary)]">Belum ada aktivitas sesuai filter.</p>
+              ) : data.rows.map((r) => (
+                <div key={r.id} className="p-4 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-num font-semibold text-[var(--text-primary)] truncate">{r.event_type}</span>
+                    <StatusBadge status={r.status} />
+                  </div>
+                  <p className="text-[var(--text-muted)] leading-relaxed">{r.message}</p>
+                  <div className="font-mono-num text-[11px] text-[var(--text-secondary)]">{formatJakartaDateTime(r.created_at)}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-[var(--border-color)] text-[var(--text-secondary)]">

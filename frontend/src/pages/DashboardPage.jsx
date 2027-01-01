@@ -247,13 +247,13 @@ export function DashboardPage() {
             {formatJakartaHeaderDate()} · Asia/Jakarta (WIB)
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button variant="secondary" size="lg" onClick={loadAll}>
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5">
+          <Button variant="secondary" size="lg" onClick={loadAll} className="w-full sm:w-auto">
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             Muat ulang
           </Button>
-          <Link to="/projects">
-            <Button size="lg">
+          <Link to="/projects" className="block w-full sm:w-auto">
+            <Button size="lg" className="w-full sm:w-auto">
               <Plus className="h-4 w-4" aria-hidden="true" />
               Kelola proyek
             </Button>
@@ -270,7 +270,7 @@ export function DashboardPage() {
             : 'border-[var(--hero-border)] bg-[var(--bg-hero)] hero-ambient'
         }`}
       >
-        <div className="lg:col-span-6 p-6 sm:px-7 sm:py-[26px] flex flex-col justify-between gap-3.5 min-w-0">
+        <div className="lg:col-span-6 p-4 sm:px-7 sm:py-[26px] flex flex-col justify-between gap-3 sm:gap-3.5 min-w-0">
           <div className="inline-flex items-center gap-2.5 text-sm font-semibold" style={{ color: heroAccentColor }}>
             <span
               className="w-2.5 h-2.5 rounded-full shrink-0 dbpulse-dot-live"
@@ -280,11 +280,11 @@ export function DashboardPage() {
             {heroStatusLabel}
           </div>
 
-          <div className="font-display text-[28px] sm:text-[34px] font-bold leading-[1.15] tracking-tight text-[var(--text-primary)]">
+          <div className="font-display text-[22px] sm:text-[30px] xl:text-[34px] font-bold leading-[1.15] tracking-tight text-[var(--text-primary)]">
             {heroTitle}
           </div>
 
-          <svg aria-hidden="true" viewBox="0 0 500 48" preserveAspectRatio="none" className="w-full h-12">
+          <svg aria-hidden="true" viewBox="0 0 500 48" preserveAspectRatio="none" className="w-full h-9 sm:h-12">
             <path
               d="M0 30H80L92 30L102 8L116 44L128 30H210L222 30L232 8L246 44L258 30H340L352 30L362 8L376 44L388 30H500"
               fill="none"

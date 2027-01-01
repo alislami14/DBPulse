@@ -17,7 +17,7 @@ export function FeatureHelpButton({ featureKey, className = '' }) {
         aria-label={`Fungsi fitur ${guide.title}`}
         aria-expanded={open}
         title={`Lihat fungsi ${guide.title}`}
-        className={`shrink-0 inline-flex items-center justify-center min-h-[30px] min-w-[30px] rounded-full border border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--hero-border)] hover:bg-[var(--brand-tint)] hover:text-[var(--brand-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] transition-colors ${className}`}
+        className={`shrink-0 inline-flex items-center justify-center min-h-[36px] min-w-[36px] sm:min-h-[30px] sm:min-w-[30px] rounded-full border border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--hero-border)] hover:bg-[var(--brand-tint)] hover:text-[var(--brand-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] transition-colors active:scale-95 ${className}`}
       >
         <HelpCircle className="h-4 w-4" aria-hidden="true" />
       </button>

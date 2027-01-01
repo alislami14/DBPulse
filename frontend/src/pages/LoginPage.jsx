@@ -133,9 +133,9 @@ export function LoginPage() {
         : { label: 'Memeriksa...', dot: 'var(--text-secondary)', text: 'var(--text-secondary)', bg: 'var(--bg-subtle)', pulse: false };
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden grid grid-cols-1 lg:grid-cols-12 bg-[var(--bg-app)] text-[var(--text-primary)]">
+    <div className="min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden grid grid-cols-1 lg:grid-cols-12 bg-[var(--bg-app)] text-[var(--text-primary)]">
       {/* Left Showcase Panel (Desktop) */}
-      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-7 lg:h-screen flex-col justify-between p-8 xl:p-12 border-r border-[var(--hero-border)] bg-[var(--bg-hero)] hero-ambient overflow-y-auto">
+      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-7 lg:h-[100dvh] flex-col justify-between p-8 xl:p-12 border-r border-[var(--hero-border)] bg-[var(--bg-hero)] hero-ambient overflow-y-auto">
         <div className="flex items-center justify-between gap-4">
           <BrandLogo />
           <div
@@ -228,7 +228,7 @@ export function LoginPage() {
 
       {/* Right Authentication Panel */}
       <div
-        className="lg:col-span-6 xl:col-span-5 flex flex-col min-h-screen lg:min-h-0 lg:h-screen bg-[var(--bg-app)] lg:overflow-y-auto"
+        className="lg:col-span-6 xl:col-span-5 flex flex-col min-h-[100dvh] lg:min-h-0 lg:h-[100dvh] bg-[var(--bg-app)] lg:overflow-y-auto"
         style={{ scrollbarGutter: 'stable' }}
       >
         <header className="h-[52px] px-5 sm:px-8 flex items-center justify-between gap-3 border-b border-[var(--border-color)] lg:border-b-0 bg-[var(--bg-sidebar)] lg:bg-transparent shrink-0">
@@ -258,8 +258,8 @@ export function LoginPage() {
           </div>
         </header>
 
-        <main className="flex-1 flex items-start justify-center px-5 pt-2 pb-6 sm:px-8 lg:pt-3">
-          <div className="w-full max-w-[420px] rounded-2xl border border-[var(--border-color)] lg:border-transparent bg-[var(--bg-surface)] lg:bg-transparent p-6 sm:p-8 lg:p-0 shadow-[var(--shadow-card)] lg:shadow-none">
+        <main className="flex-1 flex items-start justify-center px-4 py-4 sm:px-8 lg:pt-3">
+          <div className="w-full max-w-[420px] rounded-2xl border border-[var(--border-color)] lg:border-transparent bg-[var(--bg-surface)] lg:bg-transparent p-5 sm:p-7 lg:p-0 shadow-[var(--shadow-card)] lg:shadow-none">
             <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[var(--brand-tint)] text-xs font-medium text-[var(--brand-text)] mb-3">
               <Lock className="h-3.5 w-3.5" aria-hidden="true" />
               Multi-User Workspace
