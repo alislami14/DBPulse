@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth, requireNonDemo } from '../middleware/authMiddleware.js';
+import { webhookLimiter } from '../middleware/rateLimiter.js';
 import {
   getWebhookConfig,
   generateWebhookSecret,
@@ -11,7 +12,7 @@ import {
 const router = Router();
 
 // Public verified ingest endpoint for Supabase Database Webhooks
-router.post('/ingest/:projectRef', async (req, res, next) => {
+router.post('/ingest/:projectRef', webhookLimiter, async (req, res, next) => {
   try {
     const providedSecret = String(req.headers['x-dbpulse-webhook-secret'] || '').trim();
     const event = await ingestProjectWebhook({

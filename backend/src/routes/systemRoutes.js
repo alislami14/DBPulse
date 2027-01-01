@@ -5,6 +5,7 @@ import { supabaseAdmin } from '../config/supabase.js';
 import { requireAuth, requireNonDemo } from '../middleware/authMiddleware.js';
 import { validateBody } from '../middleware/validate.js';
 import { getSystemSettings, getUserSettings, updateUserSettings } from '../services/settingsService.js';
+import { sanitizePostgrestSearch } from '../utils/ssrfGuard.js';
 
 const router = Router();
 
@@ -94,7 +95,10 @@ router.get('/activity-logs', requireAuth, async (req, res, next) => {
       .eq('owner_id', req.user.id)
       .order('created_at', { ascending: false });
 
-    if (search) query = query.ilike('message', `%${search}%`);
+    if (search) {
+      const safeSearch = sanitizePostgrestSearch(search);
+      if (safeSearch) query = query.ilike('message', `%${safeSearch}%`);
+    }
     if (eventType) query = query.eq('event_type', eventType);
     if (fromDate) query = query.gte('created_at', new Date(fromDate).toISOString());
     if (toDate) {

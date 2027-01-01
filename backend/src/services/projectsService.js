@@ -3,6 +3,7 @@ import { encryptSecret, maskSecret } from '../utils/crypto.js';
 import { extractProjectRef, computeNextRunAt } from '../utils/time.js';
 import { recordAuditLog } from './auditService.js';
 import { TABLE_STATS_SETUP_SQL } from './dataActivityService.js';
+import { assertSafePublicUrl, assertSafePostgresUrl, sanitizePostgrestSearch } from '../utils/ssrfGuard.js';
 
 function mergeCredentialMeta(project, credential) {
   return {
@@ -49,8 +50,10 @@ export async function listProjects(ownerId, { search = '', status = '', environm
     .order('created_at', { ascending: false });
 
   if (search.trim()) {
-    const clean = search.trim();
-    query = query.or(`project_name.ilike.%${clean}%,project_ref.ilike.%${clean}%,group_name.ilike.%${clean}%`);
+    const clean = sanitizePostgrestSearch(search);
+    if (clean) {
+      query = query.or(`project_name.ilike.%${clean}%,project_ref.ilike.%${clean}%,group_name.ilike.%${clean}%`);
+    }
   }
   if (status) query = query.eq('current_health_status', status);
   if (environment) query = query.eq('environment', environment);
@@ -149,6 +152,11 @@ export async function getProjectDetail(ownerId, projectId) {
 }
 
 export async function createProject(ownerId, payload) {
+  await assertSafePublicUrl(payload.project_url);
+  if (payload.db_url?.trim()) {
+    await assertSafePostgresUrl(payload.db_url.trim());
+  }
+
   const projectRef = (payload.project_ref || extractProjectRef(payload.project_url) || '').trim();
   if (!projectRef) {
     const err = new Error('Project Reference tidak valid atau tidak dapat diekstrak dari URL.');
@@ -171,6 +179,7 @@ export async function createProject(ownerId, payload) {
       connection_method: 'manual',
       check_mode: payload.check_mode || 'rest_rpc',
       monitoring_enabled: monitoringEnabled,
+      is_sandbox: false,
       current_health_status: monitoringEnabled ? 'unknown' : 'disabled',
       interval_minutes: intervalMinutes,
       next_check_at: monitoringEnabled ? new Date().toISOString() : null,
@@ -221,7 +230,13 @@ export async function createProject(ownerId, payload) {
 export async function updateProject(ownerId, projectId, payload) {
   const updates = {};
   if (payload.project_name !== undefined) updates.project_name = payload.project_name.trim();
-  if (payload.project_url !== undefined) updates.project_url = payload.project_url.trim().replace(/\/+$/, '');
+  if (payload.project_url !== undefined) {
+    await assertSafePublicUrl(payload.project_url);
+    updates.project_url = payload.project_url.trim().replace(/\/+$/, '');
+  }
+  if (payload.db_url?.trim()) {
+    await assertSafePostgresUrl(payload.db_url.trim());
+  }
   if (payload.environment !== undefined) updates.environment = payload.environment;
   if (payload.group_name !== undefined) updates.group_name = payload.group_name.trim() || 'Umum';
   if (payload.check_mode !== undefined) updates.check_mode = payload.check_mode;

@@ -23,7 +23,7 @@ import { Button } from '../components/common/Button.jsx';
 import { Modal } from '../components/common/Modal.jsx';
 import { StatusBadge } from '../components/common/StatusBadge.jsx';
 import { EmptyState, LoadingState, ErrorState } from '../components/common/States.jsx';
-import { formatMs } from '../utils/format.js';
+import { formatMs, safeExternalUrl } from '../utils/format.js';
 
 const CATEGORY_PRESETS = ['Keuangan', 'Akademik', 'Sosial Media', 'Monitoring', 'Portofolio', 'Produktivitas', 'Umum'];
 
@@ -432,7 +432,7 @@ export function AppsPage() {
 
               <div className="pt-3.5 border-t border-[var(--border-color)] flex items-center justify-between gap-2">
                 <a
-                  href={app.app_url}
+                  href={safeExternalUrl(app.app_url) || '#'}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3.5 rounded-[10px] bg-[var(--brand-primary)] text-[var(--brand-cta-text)] hover:bg-[var(--brand-hover)] text-xs font-semibold transition-colors"

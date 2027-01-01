@@ -29,3 +29,17 @@ export function formatMs(ms) {
 export function formatNumber(n) {
   return new Intl.NumberFormat('id-ID').format(Number(n) || 0);
 }
+
+/**
+ * Allows only http/https external links to prevent javascript:/data: XSS URLs.
+ */
+export function safeExternalUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}

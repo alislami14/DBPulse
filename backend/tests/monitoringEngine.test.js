@@ -130,7 +130,7 @@ describe('Monitoring Engine', () => {
       project: { ...baseProject, check_mode: 'postgres' },
       credential: { encrypted_db_url: 'enc_db', credential_status: 'valid' },
       settings: { timeout_ms: 5000, max_retries: 1, warning_threshold_ms: 2500 },
-      decryptFn: () => 'postgresql://user:pass@localhost/db',
+      decryptFn: () => 'postgresql://user:pass@db.abcdefghij.supabase.co:5432/postgres',
       pgClientFactory: () => ({
         connect: async () => {},
         query: async (q) => {

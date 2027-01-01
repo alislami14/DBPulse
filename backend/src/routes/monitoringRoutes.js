@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth, requireNonDemo } from '../middleware/authMiddleware.js';
+import { probeLimiter } from '../middleware/rateLimiter.js';
 import { supabaseAdmin } from '../config/supabase.js';
 import { runAndPersistProjectCheck } from '../services/checkRunnerService.js';
 import { recordAuditLog } from '../services/auditService.js';
@@ -66,7 +67,7 @@ router.get('/status', async (req, res, next) => {
   }
 });
 
-router.post('/run', async (req, res, next) => {
+router.post('/run', probeLimiter, async (req, res, next) => {
   try {
     const { data: projects } = await supabaseAdmin
       .from('projects')

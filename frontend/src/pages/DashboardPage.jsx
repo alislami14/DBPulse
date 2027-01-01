@@ -10,7 +10,7 @@ import { StatusBadge } from '../components/common/StatusBadge.jsx';
 import { FeatureHelpButton } from '../components/common/FeatureHelpButton.jsx';
 import { LoadingState, ErrorState } from '../components/common/States.jsx';
 import { Button } from '../components/common/Button.jsx';
-import { formatJakartaDateTime, formatMs } from '../utils/format.js';
+import { formatJakartaDateTime, formatMs, safeExternalUrl } from '../utils/format.js';
 
 const TOOLTIP_STYLE = {
   backgroundColor: 'var(--bg-surface)',
@@ -719,7 +719,7 @@ export function DashboardPage() {
               return (
                 <a
                   key={app.id}
-                  href={app.app_url}
+                  href={safeExternalUrl(app.app_url) || '#'}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group flex items-center gap-3 p-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-app)] hover:border-[var(--hero-border)] hover:bg-[var(--bg-subtle)] transition-colors min-w-0"

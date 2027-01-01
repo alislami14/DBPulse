@@ -55,6 +55,26 @@ export async function getSchedulerOverview(ownerId) {
 }
 
 export async function upsertSchedule(ownerId, { scope, projectId = null, groupName = null, intervalMinutes, isPaused = false }) {
+  if (scope === 'project') {
+    if (!projectId) {
+      const err = new Error('Project ID wajib diisi untuk jadwal per proyek.');
+      err.statusCode = 400;
+      throw err;
+    }
+    const { data: ownedProj, error: ownErr } = await supabaseAdmin
+      .from('projects')
+      .select('id')
+      .eq('id', projectId)
+      .eq('owner_id', ownerId)
+      .maybeSingle();
+    if (ownErr) throw ownErr;
+    if (!ownedProj) {
+      const err = new Error('Proyek tidak ditemukan atau bukan milik akun Anda.');
+      err.statusCode = 403;
+      throw err;
+    }
+  }
+
   const safeInterval = Math.min(10080, Math.max(5, Number(intervalMinutes) || 360));
   const nextRunAt = isPaused ? null : new Date(Date.now() + safeInterval * 60_000).toISOString();
 

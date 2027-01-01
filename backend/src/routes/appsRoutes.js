@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, requireNonDemo } from '../middleware/authMiddleware.js';
+import { probeLimiter } from '../middleware/rateLimiter.js';
 import { validateBody } from '../middleware/validate.js';
 import {
   listWebApps,
@@ -44,7 +45,7 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-router.post('/resolve', validateBody(resolveSchema), async (req, res, next) => {
+router.post('/resolve', probeLimiter, validateBody(resolveSchema), async (req, res, next) => {
   try {
     const meta = await resolveWebAppMetadata(req.validatedBody.url);
     return res.json(meta);
@@ -79,7 +80,7 @@ router.put(
   }
 });
 
-router.post('/check-all', async (req, res, next) => {
+router.post('/check-all', probeLimiter, async (req, res, next) => {
   try {
     const summary = await checkAllWebAppsUptime(req.user.id);
     return res.json(summary);
@@ -88,7 +89,7 @@ router.post('/check-all', async (req, res, next) => {
   }
 });
 
-router.post('/:id/check', async (req, res, next) => {
+router.post('/:id/check', probeLimiter, async (req, res, next) => {
   try {
     const result = await checkWebAppUptime(req.user.id, req.params.id);
     return res.json(result);
@@ -97,7 +98,7 @@ router.post('/:id/check', async (req, res, next) => {
   }
 });
 
-router.post('/:id/refresh-icon', async (req, res, next) => {
+router.post('/:id/refresh-icon', probeLimiter, async (req, res, next) => {
   try {
     const result = await refreshWebAppIcon(req.user.id, req.params.id);
     return res.json(result);

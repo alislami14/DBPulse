@@ -2,11 +2,25 @@ import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
+/**
+ * Neutralizes spreadsheet formula injection (CWE-1236) before exporting to Excel/CSV.
+ */
+export function sanitizeSpreadsheetCell(val) {
+  if (val === null || val === undefined) return '-';
+  if (typeof val === 'number' || typeof val === 'boolean') return val;
+  const str = String(val);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    return `'${str}`;
+  }
+  return str;
+}
+
 export function exportToExcel({ rows, columns, sheetName = 'Laporan', fileName = 'dbpulse-report.xlsx' }) {
   const data = rows.map((row) => {
     const obj = {};
     for (const col of columns) {
-      obj[col.label] = typeof col.accessor === 'function' ? col.accessor(row) : row[col.key] ?? '-';
+      const raw = typeof col.accessor === 'function' ? col.accessor(row) : row[col.key] ?? '-';
+      obj[col.label] = sanitizeSpreadsheetCell(raw);
     }
     return obj;
   });
@@ -20,12 +34,12 @@ export function exportToPdf({ title, subtitle, columns, rows, fileName = 'dbpuls
   const doc = new jsPDF({ orientation: columns.length > 5 ? 'landscape' : 'portrait' });
   doc.setFontSize(16);
   doc.setTextColor(18, 59, 50);
-  doc.text(title, 14, 18);
+  doc.text(String(title || 'Laporan DBPulse'), 14, 18);
 
   if (subtitle) {
     doc.setFontSize(10);
     doc.setTextColor(86, 101, 94);
-    doc.text(subtitle, 14, 25);
+    doc.text(String(subtitle), 14, 25);
   }
 
   autoTable(doc, {

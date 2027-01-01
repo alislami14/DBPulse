@@ -86,6 +86,7 @@ const profileSchema = z.object({
 });
 
 const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Password saat ini wajib diisi.'),
   newPassword: z.string().min(8, 'Password baru minimal 8 karakter.').max(128),
 });
 
@@ -94,6 +95,7 @@ function setSessionCookie(res, session) {
     httpOnly: true,
     sameSite: 'lax',
     secure: env.isProd,
+    path: '/',
     maxAge: (session.expires_in || 3600) * 1000,
   });
 }
@@ -262,7 +264,12 @@ router.post('/demo', loginLimiter, async (_req, res, next) => {
 });
 
 router.post('/logout', (_req, res) => {
-  res.clearCookie('dbpulse_token');
+  res.clearCookie('dbpulse_token', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: env.isProd,
+    path: '/',
+  });
   return res.json({ ok: true });
 });
 
@@ -293,15 +300,25 @@ router.put(
 
 router.post(
   '/change-password',
+  loginLimiter,
   requireAuth,
   requireNonDemo('Password akun Demo tidak dapat diubah. Daftar akun pribadi gratis untuk mengelola password Anda.'),
   validateBody(changePasswordSchema),
   async (req, res, next) => {
     try {
-      const { error } = await supabaseAdmin.auth.admin.updateUserById(req.user.id, {
-        password: req.validatedBody.newPassword,
+      const { currentPassword, newPassword } = req.validatedBody;
+      const { error: verifyErr } = await supabaseAuth.auth.signInWithPassword({
+        email: req.user.email,
+        password: currentPassword,
       });
-      if (error) return res.status(500).json({ error: error.message });
+      if (verifyErr) {
+        return res.status(401).json({ error: 'Password saat ini tidak sesuai.' });
+      }
+
+      const { error } = await supabaseAdmin.auth.admin.updateUserById(req.user.id, {
+        password: newPassword,
+      });
+      if (error) return res.status(500).json({ error: 'Gagal memperbarui password.' });
       return res.json({ ok: true, message: 'Password berhasil diperbarui.' });
     } catch (err) {
       return next(err);

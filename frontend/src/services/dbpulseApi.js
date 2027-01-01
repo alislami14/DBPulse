@@ -8,7 +8,8 @@ export const dbpulseApi = {
   logout: () => apiRequest('/api/auth/logout', { method: 'POST' }),
   me: () => apiRequest('/api/auth/me'),
   updateProfile: (body) => apiRequest('/api/auth/profile', { method: 'PUT', body }),
-  changePassword: (newPassword) => apiRequest('/api/auth/change-password', { method: 'POST', body: { newPassword } }),
+  changePassword: (currentPassword, newPassword) =>
+    apiRequest('/api/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } }),
 
   // System
   health: () => apiRequest('/api/health'),

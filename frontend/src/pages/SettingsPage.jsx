@@ -28,6 +28,7 @@ export function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [fullName, setFullName] = useState(user?.full_name || '');
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
 
   const isDemo = Boolean(user?.is_demo);
@@ -82,7 +83,8 @@ export function SettingsPage() {
     if (isDemo) return;
     setSaving(true);
     try {
-      await dbpulseApi.changePassword(newPassword);
+      await dbpulseApi.changePassword(currentPassword, newPassword);
+      setCurrentPassword('');
       setNewPassword('');
       addToast({ type: 'success', title: 'Berhasil', message: 'Password berhasil diperbarui.' });
     } catch (err) {
@@ -252,7 +254,25 @@ export function SettingsPage() {
                   </p>
                 ) : (
                   <>
-                    <input type="password" required minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Password baru minimal 8 karakter" className={INPUT_CLASS} />
+                    <input
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      placeholder="Password saat ini"
+                      className={INPUT_CLASS}
+                    />
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Password baru minimal 8 karakter"
+                      className={INPUT_CLASS}
+                    />
                     <Button type="submit" loading={saving}>Perbarui Password</Button>
                   </>
                 )}

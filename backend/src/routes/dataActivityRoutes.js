@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/authMiddleware.js';
+import { probeLimiter } from '../middleware/rateLimiter.js';
 import { validateBody } from '../middleware/validate.js';
 import {
   getDataActivityOverview,
@@ -32,7 +33,7 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-router.post('/scan', validateBody(scanSchema), async (req, res, next) => {
+router.post('/scan', probeLimiter, validateBody(scanSchema), async (req, res, next) => {
   try {
     const data = await scanProjectsDataActivity(req.user.id, {
       projectId: req.validatedBody.projectId || '',

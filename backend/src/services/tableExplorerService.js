@@ -2,6 +2,7 @@ import pg from 'pg';
 import { supabaseAdmin, isDbConfigured } from '../config/supabase.js';
 import { env } from '../config/env.js';
 import { encryptSecret, decryptSecret, maskSecret } from '../utils/crypto.js';
+import { assertSafePublicUrl, assertSafePostgresUrl } from '../utils/ssrfGuard.js';
 import { recordAuditLog } from './auditService.js';
 
 const { Client } = pg;
@@ -101,8 +102,9 @@ export async function listExplorerTables(ownerId, projectId, { userRole = 'user'
 
   // If no snapshots yet and postgres URL exists, query public table list read-only
   if (tables.length === 0 && credentialSource === 'postgres' && credential?.encrypted_db_url) {
+    const dbUrl = await assertSafePostgresUrl(decryptSecret(credential.encrypted_db_url));
     const client = new Client({
-      connectionString: decryptSecret(credential.encrypted_db_url),
+      connectionString: dbUrl,
       connectionTimeoutMillis: 10_000,
       query_timeout: 10_000,
       ssl: { rejectUnauthorized: false },
@@ -198,6 +200,7 @@ export async function previewTableRows(
   } else if (credentialSource === 'explorer_key') {
     const secretKey = decryptSecret(credential.encrypted_explorer_key);
     const baseUrl = project.project_url.trim().replace(/\/+$/, '');
+    await assertSafePublicUrl(baseUrl);
     const params = new URLSearchParams({
       select: '*',
       limit: String(safeLimit),
@@ -243,7 +246,7 @@ export async function previewTableRows(
       clearTimeout(timer);
     }
   } else if (credentialSource === 'postgres') {
-    const dbUrl = decryptSecret(credential.encrypted_db_url);
+    const dbUrl = await assertSafePostgresUrl(decryptSecret(credential.encrypted_db_url));
     const client = new Client({
       connectionString: dbUrl,
       connectionTimeoutMillis: 12_000,

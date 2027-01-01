@@ -2,6 +2,7 @@ import pg from 'pg';
 import { supabaseAdmin, isDbConfigured } from '../config/supabase.js';
 import { env } from '../config/env.js';
 import { decryptSecret } from '../utils/crypto.js';
+import { assertSafePublicUrl, assertSafePostgresUrl, sanitizePostgrestSearch } from '../utils/ssrfGuard.js';
 import { recordAuditLog } from './auditService.js';
 import { createNotification } from './notificationService.js';
 import { logger } from '../utils/logger.js';
@@ -123,9 +124,12 @@ export async function fetchProjectTableStats({
   credential = null,
   timeoutMs = 12_000,
   fetchImpl = fetch,
-  pgClientFactory = (opts) => new Client(opts),
+  pgClientFactory,
   decryptFn = decryptSecret,
 }) {
+  const useDefaultPg = !pgClientFactory;
+  const makePgClient = pgClientFactory || ((opts) => new Client(opts));
+
   if (project.check_mode === 'postgres') {
     if (!credential?.encrypted_db_url) {
       return { supported: false, reason: 'missing_credentials', tables: [] };
@@ -133,11 +137,12 @@ export async function fetchProjectTableStats({
     let dbUrl;
     try {
       dbUrl = decryptFn(credential.encrypted_db_url);
+      await assertSafePostgresUrl(dbUrl, { skipDns: !useDefaultPg });
     } catch {
-      return { supported: false, reason: 'credential_decrypt_failed', tables: [] };
+      return { supported: false, reason: 'invalid_or_blocked_db_url', tables: [] };
     }
 
-    const client = pgClientFactory({
+    const client = makePgClient({
       connectionString: dbUrl,
       connectionTimeoutMillis: timeoutMs,
       query_timeout: timeoutMs,
@@ -180,7 +185,9 @@ export async function fetchProjectTableStats({
   }
 
   const baseUrl = safeBaseUrl(project.project_url);
-  if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) {
+  try {
+    await assertSafePublicUrl(baseUrl, { skipDns: fetchImpl !== fetch });
+  } catch {
     return { supported: false, reason: 'invalid_url', tables: [] };
   }
 
@@ -422,7 +429,10 @@ export async function getDataActivityOverview(
     .order('detected_at', { ascending: false });
 
   if (projectId) eventsQuery = eventsQuery.eq('project_id', projectId);
-  if (tableName.trim()) eventsQuery = eventsQuery.ilike('table_name', `%${tableName.trim()}%`);
+  if (tableName.trim()) {
+    const safeTable = sanitizePostgrestSearch(tableName);
+    if (safeTable) eventsQuery = eventsQuery.ilike('table_name', `%${safeTable}%`);
+  }
 
   const { data: pagedEvents, count: totalEvents, error: evErr } = await eventsQuery.range(from, from + safePageSize - 1);
   if (evErr) throw evErr;

@@ -1,4 +1,23 @@
 import { supabaseAdmin, isDbConfigured } from '../config/supabase.js';
+import { isSafePublicHttpUrl, safePublicFetch } from '../utils/ssrfGuard.js';
+
+export { isSafePublicHttpUrl };
+
+async function assertProjectOwned(ownerId, projectId) {
+  if (!projectId) return;
+  const { data: proj, error } = await supabaseAdmin
+    .from('projects')
+    .select('id')
+    .eq('id', projectId)
+    .eq('owner_id', ownerId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!proj) {
+    const err = new Error('Proyek terkait tidak ditemukan atau bukan milik akun Anda.');
+    err.statusCode = 403;
+    throw err;
+  }
+}
 
 function decodeHtmlEntities(str = '') {
   return String(str)
@@ -24,43 +43,6 @@ function normalizeAppUrl(rawUrl = '') {
   parsed.hash = '';
   const path = parsed.pathname === '/' ? '' : parsed.pathname.replace(/\/+$/, '');
   return `${parsed.origin}${path}${parsed.search}`;
-}
-
-/**
- * Validates that a URL is a safe public http/https destination (blocks SSRF to private networks).
- */
-export function isSafePublicHttpUrl(rawUrl) {
-  let parsed;
-  try {
-    parsed = new URL(String(rawUrl || '').trim());
-  } catch {
-    return false;
-  }
-
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
-
-  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (!host) return false;
-  if (host === 'localhost' || host === '::1' || host.endsWith('.local') || host.endsWith('.internal')) {
-    return false;
-  }
-
-  // Block IPv4 loopback, RFC1918, unspecified, and link-local ranges
-  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4) {
-    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
-    if (a === 0 || a === 10 || a === 127) return false;
-    if (a === 169 && b === 254) return false;
-    if (a === 192 && b === 168) return false;
-    if (a === 172 && b >= 16 && b <= 31) return false;
-  }
-
-  // Block IPv6 unique local / link-local ranges
-  if (host.includes(':') && (host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80'))) {
-    return false;
-  }
-
-  return true;
 }
 
 function scoreIconCandidate({ rel, type, sizes, href }) {
@@ -168,15 +150,18 @@ export async function resolveWebAppMetadata(rawUrl, { fetchImpl = fetch, timeout
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetchImpl(normalizedUrl, {
-      method: 'GET',
-      redirect: 'follow',
-      headers: {
-        'User-Agent': 'DBPulse-AppDirectory/1.0',
-        Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5',
+    const res = await safePublicFetch(
+      normalizedUrl,
+      {
+        method: 'GET',
+        headers: {
+          'User-Agent': 'DBPulse-AppDirectory/1.0',
+          Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5',
+        },
+        signal: controller.signal,
       },
-      signal: controller.signal,
-    });
+      { fetchImpl, skipDns: fetchImpl !== fetch }
+    );
 
     const rawText = await res.text();
     const htmlSlice = rawText.slice(0, 65536);
@@ -253,6 +238,16 @@ export async function createWebApp(ownerId, payload) {
     throw err;
   }
 
+  if (payload.icon_url?.trim() && !isSafePublicHttpUrl(payload.icon_url.trim())) {
+    const err = new Error('URL ikon harus berupa alamat HTTP/HTTPS publik yang valid.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  if (payload.project_id) {
+    await assertProjectOwned(ownerId, payload.project_id);
+  }
+
   let resolvedIcon = payload.icon_url?.trim() || null;
   let resolvedName = payload.app_name?.trim() || '';
   let resolvedDesc = payload.description?.trim() || '';
@@ -317,7 +312,12 @@ export async function updateWebApp(ownerId, appId, payload) {
   if (payload.app_name !== undefined) updates.app_name = payload.app_name.trim();
   if (payload.description !== undefined) updates.description = payload.description.trim() || null;
   if (payload.category !== undefined) updates.category = payload.category.trim() || 'Umum';
-  if (payload.project_id !== undefined) updates.project_id = payload.project_id || null;
+  if (payload.project_id !== undefined) {
+    if (payload.project_id) {
+      await assertProjectOwned(ownerId, payload.project_id);
+    }
+    updates.project_id = payload.project_id || null;
+  }
   if (payload.is_pinned !== undefined) updates.is_pinned = Boolean(payload.is_pinned);
 
   let urlChanged = false;
@@ -333,6 +333,11 @@ export async function updateWebApp(ownerId, appId, payload) {
   }
 
   if (payload.icon_url !== undefined && payload.icon_url.trim()) {
+    if (!isSafePublicHttpUrl(payload.icon_url.trim())) {
+      const err = new Error('URL ikon harus berupa alamat HTTP/HTTPS publik yang valid.');
+      err.statusCode = 400;
+      throw err;
+    }
     updates.icon_url = payload.icon_url.trim();
   } else if (urlChanged) {
     const meta = await resolveWebAppMetadata(updates.app_url);
@@ -434,20 +439,26 @@ export async function probeWebsiteUptime(rawUrl, { fetchImpl = fetch, timeoutMs 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    let res = await fetchImpl(rawUrl, {
-      method: 'HEAD',
-      redirect: 'follow',
-      headers: { 'User-Agent': 'DBPulse-UptimeMonitor/1.0' },
-      signal: controller.signal,
-    });
-
-    if (res.status === 403 || res.status === 405 || res.status === 501) {
-      res = await fetchImpl(rawUrl, {
-        method: 'GET',
-        redirect: 'follow',
+    let res = await safePublicFetch(
+      rawUrl,
+      {
+        method: 'HEAD',
         headers: { 'User-Agent': 'DBPulse-UptimeMonitor/1.0' },
         signal: controller.signal,
-      });
+      },
+      { fetchImpl, skipDns: fetchImpl !== fetch }
+    );
+
+    if (res.status === 403 || res.status === 405 || res.status === 501) {
+      res = await safePublicFetch(
+        rawUrl,
+        {
+          method: 'GET',
+          headers: { 'User-Agent': 'DBPulse-UptimeMonitor/1.0' },
+          signal: controller.signal,
+        },
+        { fetchImpl, skipDns: fetchImpl !== fetch }
+      );
     }
 
     const ms = Date.now() - start;

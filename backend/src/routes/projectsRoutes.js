@@ -10,23 +10,41 @@ import {
   deleteProject,
 } from '../services/projectsService.js';
 import { runAndPersistProjectCheck } from '../services/checkRunnerService.js';
+import { isSafePublicHttpUrl } from '../utils/ssrfGuard.js';
+import { probeLimiter } from '../middleware/rateLimiter.js';
 
 const router = Router();
 router.use(requireAuth);
 
+const SQL_IDENT_RE = /^[a-zA-Z_][a-zA-Z0-9_]{0,62}$/;
+
 const createSchema = z.object({
   project_name: z.string().trim().min(2, 'Nama proyek minimal 2 karakter.').max(80),
   project_ref: z.string().trim().max(40).optional().or(z.literal('')),
-  project_url: z.string().trim().url('URL proyek harus berupa URL valid (https://...).'),
+  project_url: z
+    .string()
+    .trim()
+    .url('URL proyek harus berupa URL valid (https://...).')
+    .refine((u) => isSafePublicHttpUrl(u), 'URL proyek harus berupa alamat publik HTTP/HTTPS yang valid.'),
   environment: z.enum(['production', 'staging', 'development']).optional(),
   group_name: z.string().trim().max(40).optional(),
   check_mode: z.enum(['rest_rpc', 'postgres']).optional(),
   interval_minutes: z.coerce.number().min(5).max(10080).optional(),
   monitoring_enabled: z.boolean().optional(),
-  api_key: z.string().trim().optional().or(z.literal('')),
-  db_url: z.string().trim().optional().or(z.literal('')),
-  rpc_endpoint: z.string().trim().optional().or(z.literal('')),
-  rest_table_probe: z.string().trim().optional().or(z.literal('')),
+  api_key: z.string().trim().max(2048).optional().or(z.literal('')),
+  db_url: z.string().trim().max(2048).optional().or(z.literal('')),
+  rpc_endpoint: z
+    .string()
+    .trim()
+    .refine((v) => !v || SQL_IDENT_RE.test(v), 'Nama fungsi RPC tidak valid.')
+    .optional()
+    .or(z.literal('')),
+  rest_table_probe: z
+    .string()
+    .trim()
+    .refine((v) => !v || SQL_IDENT_RE.test(v), 'Nama tabel probe tidak valid.')
+    .optional()
+    .or(z.literal('')),
 });
 
 const updateSchema = createSchema.partial();
@@ -123,7 +141,7 @@ router.delete(
   }
 );
 
-router.post('/:id/check', async (req, res, next) => {
+router.post('/:id/check', probeLimiter, async (req, res, next) => {
   try {
     const outcome = await runAndPersistProjectCheck({
       projectId: req.params.id,

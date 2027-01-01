@@ -3,6 +3,7 @@ import { decryptSecret } from '../utils/crypto.js';
 import { withRetry } from '../utils/retry.js';
 import { computeNextRunAt } from '../utils/time.js';
 import { env } from '../config/env.js';
+import { assertSafePublicUrl, assertSafePostgresUrl } from '../utils/ssrfGuard.js';
 
 const { Client } = pg;
 
@@ -49,9 +50,11 @@ export async function performReadOnlyProbe({
   restTableProbe = '',
   timeoutMs = 15_000,
   fetchImpl = fetch,
-  pgClientFactory = (opts) => new Client(opts),
+  pgClientFactory,
 }) {
   const start = Date.now();
+  const useDefaultPg = !pgClientFactory;
+  const makePgClient = pgClientFactory || ((opts) => new Client(opts));
 
   if (project.check_mode === 'postgres') {
     if (!dbUrl) {
@@ -61,7 +64,9 @@ export async function performReadOnlyProbe({
       throw err;
     }
 
-    const client = pgClientFactory({
+    await assertSafePostgresUrl(dbUrl, { skipDns: !useDefaultPg });
+
+    const client = makePgClient({
       connectionString: dbUrl,
       connectionTimeoutMillis: timeoutMs,
       query_timeout: timeoutMs,
@@ -84,11 +89,7 @@ export async function performReadOnlyProbe({
 
   // REST / RPC read-only check against PostgREST database layer
   const baseUrl = safeHttpUrl(project.project_url);
-  if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) {
-    const err = new Error('URL proyek Supabase tidak valid.');
-    err.statusCode = 400;
-    throw err;
-  }
+  await assertSafePublicUrl(baseUrl, { skipDns: fetchImpl !== fetch });
 
   if (!apiKey) {
     const err = new Error('API key (anon/publishable key) belum disimpan untuk proyek ini.');
