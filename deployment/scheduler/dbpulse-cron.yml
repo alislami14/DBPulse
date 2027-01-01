@@ -1,0 +1,35 @@
+# GitHub Actions Cron Scheduler untuk DBPulse (Free Tier)
+# Salin file ini ke .github/workflows/dbpulse-cron.yml pada repository Anda.
+#
+# Secrets wajib di GitHub Repository -> Settings -> Secrets and variables -> Actions:
+#   - DBPULSE_API_URL      (contoh: https://dbpulse-backend.onrender.com)
+#   - DBPULSE_SCHEDULER_SECRET (harus sama dengan SCHEDULER_SECRET di backend)
+#
+# CATATAN KETERBATASAN GRATIS:
+# GitHub Actions Cron memiliki batas interval minimum 5 menit dan jadwal dapat
+# terlambat beberapa menit saat beban GitHub tinggi (best-effort). Jangan
+# diandalkan untuk SLA real-time sub-menit.
+
+name: DBPulse Scheduler Tick
+
+on:
+  schedule:
+    - cron: '*/30 * * * *' # Setiap 30 menit (dapat diubah ke */5 atau 0 */6 * * *)
+  workflow_dispatch:
+
+jobs:
+  trigger-scheduler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Panggil Endpoint Scheduler DBPulse
+        run: |
+          if [ -z "${{ secrets.DBPULSE_API_URL }}" ] || [ -z "${{ secrets.DBPULSE_SCHEDULER_SECRET }}" ]; then
+            echo "DBPULSE_API_URL atau DBPULSE_SCHEDULER_SECRET belum dikonfigurasi."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            -X POST "${{ secrets.DBPULSE_API_URL }}/api/scheduler/run" \
+            -H "Content-Type: application/json" \
+            -H "X-Scheduler-Secret: ${{ secrets.DBPULSE_SCHEDULER_SECRET }}" \
+            -d '{"processNow": true}'

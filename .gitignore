@@ -1,0 +1,16 @@
+node_modules
+dist
+coverage
+.env
+.env.local
+.env.*.local
+frontend/.env
+frontend/.env.local
+backend/.env
+backend/.env.local
+.vercel
+*.log
+.DS_Store
+Thumbs.db
+Image/
+Redesain Dashboard DBPulse - Dashboard (data contoh).html

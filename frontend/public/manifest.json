@@ -1,0 +1,21 @@
+{
+  "name": "DBPulse",
+  "short_name": "DBPulse",
+  "description": "Centralized Supabase Database Monitoring & Keep-Alive Platform",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080d0b",
+  "theme_color": "#080d0b",
+  "icons": [
+    {
+      "src": "/dbpulse-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/dbpulse.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

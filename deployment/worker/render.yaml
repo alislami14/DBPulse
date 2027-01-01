@@ -1,0 +1,31 @@
+# Contoh blueprint Render (Free tier Web Service untuk API + Cron eksternal via GitHub Actions)
+# Catatan jujur: Render Free Web Service akan sleep setelah 15 menit idle dan
+# tidak menyediakan background worker 24/7 gratis tanpa sleep.
+services:
+  - type: web
+    name: dbpulse-backend
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: CORS_ORIGIN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ENCRYPTION_KEY
+        sync: false
+      - key: SCHEDULER_SECRET
+        sync: false
